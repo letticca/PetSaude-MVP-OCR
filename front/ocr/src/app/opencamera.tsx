@@ -1,57 +1,70 @@
-import { StyleSheet, Text, View } from "react-native";
-import {useEffect, useState} from 'react';
+import { StyleSheet, Text, View, Alert, TouchableOpacity, } from "react-native";
+import {useEffect, useState, useRef} from 'react';
 import { Camera , CameraView, CameraType, useCameraPermissions} from 'expo-camera';
-import { SafeAreaView } from "react-native-safe-area-context";
-// aqui vai ser aberta a camera que vai bater foto do documento
-// apos apertar o botão fazer a chamada da api
+import { FontAwesome } from '@expo/vector-icons';
+
+
+
 export default function Opencamera() {
-    const [hasPermission, setHasPermission] = useState(null);
-    useEffect(()=>
-    {
-        (async ()=> {
-            const {status} = await 
+    const camRef = useRef<CameraView | null>(null);
+    const [hasPermission, requestPermission] = useCameraPermissions();
+    const cameraRef = useRef(null);
+    const [facing, setFacing] = useState<CameraType>('back');
+    const [photo, setPhoto] = useState(null);
 
-        }) ();
+  
 
-    }, []);
+    if(hasPermission===null){
+        return <View><Text> </Text></View>
+    }
+
+    if(!hasPermission.granted){
+        return (
+        <View></View>
+            )
+        }
+
+
+
+    async function takePicture() {
+        if (!camRef.current) {
+            return;
+        }
+        const data = await camRef.current.takePictureAsync();
+        console.log(data);
+    }
     return(
-        //const []= useState(Camera.Constants.Type.back);
-        
-        // <View style={styles.containter}>
-        //     <Text style = {styles.title}>
-        //         Tela que vai abrir a camera do celular
-        //     </Text>
-        // </View>
-
-        <SafeAreaView>
-          <CameraView style={styles.camera} facing="back">
-
+        <View style={styles.camera}>
+            <CameraView style={styles.camera} facing={facing} ref={camRef}> 
             </CameraView>
-        </SafeAreaView>
-
-        
-    
+            <View style= {styles.containter}>
+                    <TouchableOpacity style= {styles.button} onPress={takePicture}>
+                        <FontAwesome name ="camera" color="#FFFF" > </FontAwesome>
+                    </TouchableOpacity>
+            </View>
+        </View>
     )
 }
 
 
 const styles = StyleSheet.create({
-    containter: {
-        flex:1, 
-        width: "100%",
-        justifyContent: "flex-start", 
-        alignItems: "flex-start",
-        marginTop: 30,
-        padding: 20, 
-        gap: 10
+    containter:{
+        alignItems: 'center',
+        padding: 10
+
     },
-    title:{
-        fontSize: 24, 
-        fontWeight:"bold"
-       //justifyContent: "flex-start"
+       camera:{
+        flex:1,
+        justifyContent: 'center',
+        
     },
-    camera:{
-        flex:1
+    button: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: "#00306D",
+        borderRadius: 20,
+        height: 50,
+        width: "80%",
+        marginBottom: 30
     }
-}
-)
+});
