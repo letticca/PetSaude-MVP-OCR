@@ -35,12 +35,18 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera",
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone",
-          //"recordAudioAndroid": true,
-         //"barcodeScannerEnabled": true,
+          "cameraPermission": "Permita o acesso à câmera para escanear documentos.",
           "autofocus": true,
           "mode": "picture"
+        }
+        
+      ],
+      [
+        "expo-media-library",
+        {
+      "photosPermission": "Permita o acesso para salvar as fotos tiradas pelo aplicativo.",
+      "savePhotosPermission": "Permita o acesso para salvar as fotos na sua galeria.",
+      "isAccessMediaLocationEnabled": false
         }
       ]
     ],

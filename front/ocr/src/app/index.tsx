@@ -9,11 +9,6 @@ export default function Index() {
 //    const router = useRouter();
     return(
 
-        //  <SafeAreaView>
-                    
-        //         </SafeAreaView>
-        //view pai
-      //  
         <View style = {styles.containter}>
             
         <Text style = {styles.title}>Recentes</Text>
@@ -69,7 +64,7 @@ const styles = StyleSheet.create({
         padding: 20,  
         //marginBottom:60, //distancia da margem do fundo
         gap: 200, 
-        backgroundColor: "gray",
+        //backgroundColor: "gray",
         top: "35%" // a distancia desse container do topo
     }
 })

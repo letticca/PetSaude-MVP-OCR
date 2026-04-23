@@ -1,70 +1,250 @@
-import { StyleSheet, Text, View, Alert, TouchableOpacity, } from "react-native";
-import {useEffect, useState, useRef} from 'react';
-import { Camera , CameraView, CameraType, useCameraPermissions} from 'expo-camera';
+import {
+    StyleSheet,
+    Text,
+    View,
+    Alert,
+    TouchableOpacity,
+    Modal,
+    Image,
+    ActivityIndicator,
+    Platform,
+    ScrollView,
+} from "react-native";
+import { useEffect, useState, useRef } from 'react';
+import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { FontAwesome } from '@expo/vector-icons';
+import * as MediaLibrary from 'expo-media-library';
 
+type OcrResponse = {
+    status: string;
+    dados: Record<string, string>;
+};
 
+const API_BASE_URL =
+    process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.6:8000';
+
+console.log('API_BASE_URL carregada pela tela da câmera:', API_BASE_URL);
 
 export default function Opencamera() {
     const camRef = useRef<CameraView | null>(null);
-    const [hasPermission, requestPermission] = useCameraPermissions();
-    const cameraRef = useRef(null);
     const [facing, setFacing] = useState<CameraType>('back');
-    const [photo, setPhoto] = useState(null);
+    const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+    const [ocrData, setOcrData] = useState<Record<string, string> | null>(null);
+    const [isProcessingOcr, setIsProcessingOcr] = useState(false);
+    const [open, setOpen] = useState(false);
 
-  
+    const [hasPermission, requestPermission] = useCameraPermissions();
+    const [mediaPermissionResponse, requestMediaPermission] = MediaLibrary.usePermissions({ writeOnly: true });
 
-    if(hasPermission===null){
-        return <View><Text> </Text></View>
+    // Dispara a solicitação de permissão (alerta do sistema) automaticamente ao abrir a tela
+    useEffect(() => {
+        if (hasPermission && !hasPermission.granted && hasPermission.canAskAgain) {
+            requestPermission();
+        }
+    }, [hasPermission]);
+
+    if (hasPermission === null) {
+        return <View /> 
     }
 
-    if(!hasPermission.granted){
+    // Se o usuário negar a permissão no alerta, apenas renderizamos uma View vazia (ou você pode colocar um texto de aviso aqui)
+    if (!hasPermission.granted) {
         return (
-        <View></View>
-            )
-        }
-
-
+            <View style={styles.camera}>
+                <Text style={{ textAlign: 'center', padding: 20 }}>
+                    Permissão de câmera negada.
+                </Text>
+            </View>
+        );
+    }
 
     async function takePicture() {
-        if (!camRef.current) {
-            return;
-        }
+        if (!camRef.current) return;
+        
         const data = await camRef.current.takePictureAsync();
-        console.log(data);
+        setCapturedPhoto(data.uri);
+        setOcrData(null);
+        setOpen(true);
     }
-    return(
+
+    async function processOcr() {
+        if (!capturedPhoto) return;
+
+        setIsProcessingOcr(true);
+
+        try {
+            const formData = new FormData();
+            formData.append('file', {
+                uri: capturedPhoto,
+                name: `foto_${Date.now()}.jpg`,
+                type: 'image/jpeg',
+            } as unknown as Blob);
+
+            const response = await fetch(`${API_BASE_URL}/ocr`, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    Accept: 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`Falha no OCR (${response.status})`);
+            }
+
+            const result: OcrResponse = await response.json();
+            setOcrData(result.dados ?? null);
+        } catch (error) {
+            console.log('Erro ao processar OCR:', error);
+            Alert.alert(
+                'Erro no OCR',
+                'Não foi possível conectar ao backend. Verifique o EXPO_PUBLIC_API_URL e se a API está rodando.'
+            );
+        } finally {
+            setIsProcessingOcr(false);
+        }
+    }
+
+    async function savePicture() {
+        if (!capturedPhoto) return;
+
+        if (mediaPermissionResponse?.status !== 'granted') {
+            const permission = await requestMediaPermission();
+            if (permission.status !== 'granted') {
+                Alert.alert('Aviso', 'Precisamos da permissão da galeria para salvar a foto!');
+                return;
+            }
+        }
+
+        try {
+            await MediaLibrary.createAssetAsync(capturedPhoto);
+            Alert.alert('Sucesso', 'Foto salva com sucesso na sua galeria!');
+            setOpen(false);
+        } catch (error) {
+            console.log('Erro ao salvar na galeria:', error);
+            Alert.alert('Erro', 'Não foi possível salvar a foto.');
+        }
+    }
+
+    return (
         <View style={styles.camera}>
-            <CameraView style={styles.camera} facing={facing} ref={camRef}> 
-            </CameraView>
-            <View style= {styles.containter}>
-                    <TouchableOpacity style= {styles.button} onPress={takePicture}>
-                        <FontAwesome name ="camera" color="#FFFF" > </FontAwesome>
-                    </TouchableOpacity>
+            <CameraView style={styles.camera} facing={facing} ref={camRef} />
+
+            <View style={styles.container}>
+                <TouchableOpacity style={styles.button} onPress={takePicture}>
+                    <FontAwesome name="camera" color="#FFFF" size={24} />
+                </TouchableOpacity>
             </View>
+
+            {capturedPhoto && (
+                <Modal animationType="slide" transparent={false} visible={open}>
+                    <View style={styles.modal}>
+                        <TouchableOpacity style={{ alignSelf: 'flex-end' }} onPress={() => setOpen(false)}>
+                            <FontAwesome name="window-close" color="#00306D" size={50} />
+                        </TouchableOpacity>
+                        
+                        <Image style={styles.image} source={{ uri: capturedPhoto }} />
+
+                        <TouchableOpacity
+                            style={[styles.saveButton, styles.ocrButton]}
+                            onPress={processOcr}
+                            disabled={isProcessingOcr}
+                        >
+                            {isProcessingOcr ? (
+                                <ActivityIndicator color="#FFF" />
+                            ) : (
+                                <Text style={styles.saveButtonText}>Extrair Dados (OCR)</Text>
+                            )}
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={styles.saveButton} onPress={savePicture}>
+                            <Text style={styles.saveButtonText}>Salvar na Galeria</Text>
+                        </TouchableOpacity>
+
+                        {ocrData && (
+                            <View style={styles.resultContainer}>
+                                <Text style={styles.resultTitle}>Dados extraidos</Text>
+                                <ScrollView style={styles.resultScroll}>
+                                    {Object.entries(ocrData).map(([chave, valor]) => (
+                                        <Text style={styles.resultText} key={chave}>
+                                            {chave}: {valor || '-'}
+                                        </Text>
+                                    ))}
+                                </ScrollView>
+                            </View>
+                        )}
+                    </View>
+                </Modal>
+            )}
         </View>
     )
 }
 
-
 const styles = StyleSheet.create({
-    containter:{
+    container: { 
         alignItems: 'center',
-        padding: 10
-
+        padding: 10,
+        marginBottom: 30, 
     },
-       camera:{
-        flex:1,
-        justifyContent: 'center',
-        
+    camera: {
+        flex: 1,
+        justifyContent: 'flex-end', 
     },
     button: {
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: "#00306D",
-        borderRadius: 20,
-        height: 50,
-        width: "80%",
-        marginBottom: 30
-    }
+        borderRadius: 30, 
+        height: 60,
+        width: 60,
+    },
+    modal: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        margin: 20,
+        gap: 20 
+    },
+    image: {
+        width: '100%',
+        height: '70%',
+        borderRadius: 10,
+    },
+    saveButton: {
+        backgroundColor: "#00306D",
+        paddingVertical: 15,
+        paddingHorizontal: 30,
+        borderRadius: 10,
+        minWidth: 220,
+        alignItems: 'center',
+    },
+    ocrButton: {
+        backgroundColor: '#0F7A4A',
+    },
+    saveButtonText: {
+        color: '#FFF',
+        fontWeight: 'bold',
+        fontSize: 16,
+    },
+    resultContainer: {
+        width: '100%',
+        maxHeight: '35%',
+        backgroundColor: '#F2F6FC',
+        borderRadius: 10,
+        padding: 12,
+    },
+    resultTitle: {
+        fontSize: 16,
+        fontWeight: 'bold',
+        color: '#00306D',
+        marginBottom: 8,
+    },
+    resultScroll: {
+        width: '100%',
+    },
+    resultText: {
+        fontSize: 14,
+        color: '#222',
+        marginBottom: 4,
+    },
 });
