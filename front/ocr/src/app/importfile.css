@@ -1,0 +1,21 @@
+.importfileContainer {
+  padding: 20px;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.importfileButton {
+  margin-left: 10px;
+  padding: 6px 12px;
+  background-color: #00306D;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+}
+.importfileResult {
+  white-space: pre-wrap;
+  margin-top: 20px;
+  background: #f6f8fa;
+  padding: 12px;
+  border-radius: 6px;
+  max-height: 400px;
+  overflow: auto;
+}

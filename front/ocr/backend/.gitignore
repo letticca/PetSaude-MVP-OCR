@@ -1,0 +1,42 @@
+# Ambiente virtual
+venv/
+.venv/
+env/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Logs
+*.log
+
+# Arquivos temporários
+*.tmp
+*.swp
+
+#  Uploads e arquivos processados
+uploads/
+processed/
+
+# Imagens de teste (opcional)
+*.png
+*.jpg
+*.jpeg
+
+#  IDEs
+.vscode/
+.idea/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos sensíveis (se tiver depois)
+.env
+
+# addleOCR / modelos (se baixar localmente)
+*.pdparams
+*.pdopt
+*.pdmodel

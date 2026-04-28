@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useEffect, useState, useRef } from 'react';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { FontAwesome } from '@expo/vector-icons';
 import * as MediaLibrary from 'expo-media-library';
 
@@ -20,8 +21,9 @@ type OcrResponse = {
     dados: Record<string, string>;
 };
 
-const API_BASE_URL =
-    process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.6:8000';
+// API base URL: first tries Expo env var, then a local dev default.
+// Update EXPO_PUBLIC_API_URL in your environment when running expo if needed.
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.13:8000';
 
 console.log('API_BASE_URL carregada pela tela da câmera:', API_BASE_URL);
 
@@ -73,12 +75,30 @@ export default function Opencamera() {
         setIsProcessingOcr(true);
 
         try {
+            // Preprocess image on device (convert to JPEG, compress) to improve upload and OCR results
+            let uploadUri = capturedPhoto;
+            try {
+                const manipResult = await ImageManipulator.manipulateAsync(
+                    capturedPhoto,
+                    [],
+                    { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
+                );
+                uploadUri = manipResult.uri;
+                console.log('Processed image for upload:', uploadUri);
+            } catch (manErr) {
+                console.log('ImageManipulator failed, using original uri:', manErr);
+            }
+
+            const filename = uploadUri.split('/').pop() || `foto_${Date.now()}.jpg`;
+            const match = /\.(\w+)$/.exec(filename);
+            const ext = match ? match[1] : 'jpg';
+            const mimeType = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+
             const formData = new FormData();
-            formData.append('file', {
-                uri: capturedPhoto,
-                name: `foto_${Date.now()}.jpg`,
-                type: 'image/jpeg',
-            } as unknown as Blob);
+            // In React Native, append file as object with uri/name/type (do not set Content-Type header manually)
+            formData.append('file', { uri: uploadUri, name: filename, type: mimeType } as any);
+
+            console.log('Uploading to', `${API_BASE_URL}/ocr`, { filename, mimeType });
 
             const response = await fetch(`${API_BASE_URL}/ocr`, {
                 method: 'POST',
@@ -98,7 +118,7 @@ export default function Opencamera() {
             console.log('Erro ao processar OCR:', error);
             Alert.alert(
                 'Erro no OCR',
-                'Não foi possível conectar ao backend. Verifique o EXPO_PUBLIC_API_URL e se a API está rodando.'
+                'Não foi possível conectar ao backend ou processar a imagem. Verifique o EXPO_PUBLIC_API_URL e se a API está rodando.'
             );
         } finally {
             setIsProcessingOcr(false);

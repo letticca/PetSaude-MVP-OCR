@@ -29,6 +29,10 @@ export default function Index() {
                 path="/opencamera" 
                 />
 
+            <Button 
+                icon="upload" 
+                path="/importfile" 
+                />
 
         </View>
         </View>
