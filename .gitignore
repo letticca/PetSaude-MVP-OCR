@@ -33,9 +33,20 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Python
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+
 # typescript
 *.tsbuildinfo
 
 # generated native folders
 /ios
 /android
+
+# Logs e caches
+*.log
+.cache/
