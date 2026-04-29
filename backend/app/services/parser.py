@@ -254,9 +254,17 @@ def extrair_dados(resultado_ocr):
     if dados["cpf"]:
         dados["cpf"] = dados["cpf"].strip()
     if dados["email"]:
-        # remove stray prefixes like 'email' if present
-        dados["email"] = dados["email"].strip()
-        dados["email"] = re.sub(r"(?i)^email[:\s]*", "", dados["email"]) 
+        # normalize and prefer extracting a raw email if present anywhere in the value
+        dados["email"] = str(dados["email"]).strip()
+        # try to extract a valid email first (handles values like 'EMAIL:foo@bar' or noisy OCR output)
+        m = extrair_email(dados["email"])
+        if m:
+            dados["email"] = m
+        else:
+            # aggressively remove repeated/varied 'email' prefixes (EMAIL, E-MAIL, e mail, mail) and surrounding punctuation
+            dados["email"] = re.sub(r"(?i)^(?:e[\s-]*mail|email|mail)[:\s\-_.]*+", "", dados["email"]) 
+            dados["email"] = dados["email"].strip()
+
 
     # try name heuristics: if name empty, take line before cpf
     if not dados["nome"] and dados["cpf"]:

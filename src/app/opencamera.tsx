@@ -158,7 +158,7 @@ export default function Opencamera() {
 
             {capturedPhoto && (
                 <Modal animationType="slide" transparent={false} visible={open}>
-                    <View style={styles.modal}>
+                    <ScrollView contentContainerStyle={styles.modalContent} style={styles.modal}>
                         <TouchableOpacity style={{ alignSelf: 'flex-end' }} onPress={() => setOpen(false)}>
                             <FontAwesome name="window-close" color="#00306D" size={50} />
                         </TouchableOpacity>
@@ -184,7 +184,7 @@ export default function Opencamera() {
                         {ocrData && (
                             <View style={styles.resultContainer}>
                                 <Text style={styles.resultTitle}>Dados extraidos</Text>
-                                <ScrollView style={styles.resultScroll}>
+                                <ScrollView style={styles.resultScroll} contentContainerStyle={{paddingBottom:20}}>
                                     {Object.entries(ocrData).map(([chave, valor]) => (
                                         <Text style={styles.resultText} key={chave}>
                                             {chave}: {valor || '-'}
@@ -193,7 +193,7 @@ export default function Opencamera() {
                                 </ScrollView>
                             </View>
                         )}
-                    </View>
+                    </ScrollView>
                 </Modal>
             )}
         </View>
@@ -220,14 +220,20 @@ const styles = StyleSheet.create({
     },
     modal: {
         flex: 1,
-        justifyContent: 'center',
+        backgroundColor: '#fff',
+    },
+    modalContent: {
         alignItems: 'center',
-        margin: 20,
-        gap: 20 
+        justifyContent: 'flex-start',
+        padding: 20,
+        paddingBottom: 40,
+        gap: 20,
     },
     image: {
         width: '100%',
-        height: '70%',
+        height: undefined,
+        aspectRatio: 4/3,
+        maxHeight: 400,
         borderRadius: 10,
     },
     saveButton: {
@@ -248,7 +254,7 @@ const styles = StyleSheet.create({
     },
     resultContainer: {
         width: '100%',
-        maxHeight: '35%',
+        maxHeight: 300,
         backgroundColor: '#F2F6FC',
         borderRadius: 10,
         padding: 12,
